@@ -1,6 +1,14 @@
 services:
   web:
-    build: .
+    build: 
+      context: ./docker/php
+      dockerfile: Dockerfile
+    container_name: catalog_web
+    restart: unless-stopped
+    depends_on:
+      - mysql
+    volumes:
+      - ./src:/var/www/html
     ports:
       - "8080:80"
     depends_on:

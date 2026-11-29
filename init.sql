@@ -1,42 +1,36 @@
-CREATE DATABASE IF NOT EXISTS appDB;
+CREATE DATABASE IF NOT EXISTS catalog_3d
 CREATE USER IF NOT EXISTS 'user'@'%' IDENTIFIED BY 'password';
 GRANT SELECT,UPDATE,INSERT ON appDB.* TO 'user'@'%';
-FLUSH PRIVILEGES;
 
-USE appDB;
-CREATE TABLE IF NOT EXISTS users (
-  ID INT(11) NOT NULL AUTO_INCREMENT,
-  name VARCHAR(20) NOT NULL,
-  surname VARCHAR(40) NOT NULL,
-  PRIMARY KEY (ID)
-);
+USE catalog_3d;
 
-INSERT INTO users (name, surname)
-SELECT * FROM (SELECT 'Knight', 'Hollow') AS tmp
-WHERE NOT EXISTS (
-    SELECT name FROM users WHERE name = 'Knight' AND surname = 'Hollow'
-) LIMIT 1;
+CREATE TABLE categories (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
 
-INSERT INTO users (name, surname)
-SELECT * FROM (SELECT 'Gabriel', 'Ultrakill') AS tmp
-WHERE NOT EXISTS (
-    SELECT name FROM users WHERE name = 'Gabriel' AND surname = 'Ultrakill'
-) LIMIT 1;
+CREATE TABLE models_3d (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    category_id INT NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    format VARCHAR(20) NOT NULL,
+    polygon_count INT DEFAULT 0,
+    texture_resolution VARCHAR(20),
+    file_size_mb DECIMAL(10,2),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
-INSERT INTO users (name, surname)
-SELECT * FROM (SELECT 'Da', 'Drifta') AS tmp
-WHERE NOT EXISTS (
-    SELECT name FROM users WHERE name = 'Da' AND surname = 'Drifta'
-) LIMIT 1;
+INSERT INTO categories (name, description) VALUES
+('Персонажи', '3D-модели персонажей'),
+('Окружение', 'Модели зданий, ландшафтов и реквизита'),
+('Текстуры', 'Наборы текстур');
 
-INSERT INTO users (name, surname)
-SELECT * FROM (SELECT 'Arthur', 'Lester') AS tmp
-WHERE NOT EXISTS (
-    SELECT name FROM users WHERE name = 'Arthur' AND surname = 'Lester'
-) LIMIT 1;
-
-INSERT INTO users (name, surname)
-SELECT * FROM (SELECT 'Minos', 'Prime') AS tmp
-WHERE NOT EXISTS (
-    SELECT name FROM users WHERE name = 'Minos' AND surname = 'Prime'
-) LIMIT 1;
+INSERT INTO models_3d (category_id, title, format, polygon_count, texture_resolution, file_size_mb) VALUES
+(1, 'Knight_Character', 'FBX', 45000, '4096x4096', 125.50),
+(1, 'Moth_God', 'BLEND', 12000, '2048x2048', 45.20),
+(2, 'Egg_Temple', 'OBJ', 8500, '2048x2048', 32.00),
+(2, 'Tree_Pack', 'FBX', 22000, '1024x1024', 78.90),
+(3, 'Metal_Set', 'PNG', 0, '2048x2048', 12.30);
