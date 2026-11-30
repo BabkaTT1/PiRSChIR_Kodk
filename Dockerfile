@@ -1,10 +1,4 @@
-FROM python:3.11-slim
-
-WORKDIR /app
-
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY ./app ./app
-
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
+FROM php:8.4-apache
+RUN docker-php-ext-install mysqli pdo pdo_mysql
+#COPY index.php /var/www/html/index.php
+#COPY style.css /var/www/html/style.css
