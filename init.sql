@@ -31,3 +31,43 @@ INSERT INTO models_3d (category_id, title, format, polygon_count, texture_resolu
 (2, 'Egg_Temple', 'OBJ', 8500, '2048x2048', 32.00),
 (2, 'Tree_Pack', 'FBX', 22000, '1024x1024', 78.90),
 (3, 'Metal_Set', 'PNG', 0, '2048x2048', 12.30);
+
+
+
+
+
+-- Существующие таблицы categories, models_3d оставляем
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    login VARCHAR(64) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    theme ENUM('dark','light','colorblind') DEFAULT 'light',
+    lang ENUM('ru','en') DEFAULT 'ru',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- Хранение сессий в БД (совместимо с session_set_save_handler)
+CREATE TABLE sessions (
+    id VARCHAR(128) NOT NULL PRIMARY KEY,
+    user_id INT NULL,
+    data MEDIUMTEXT NOT NULL,
+    last_activity INT UNSIGNED NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+    INDEX idx_last_activity (last_activity)
+) ENGINE=InnoDB;
+
+-- PDF-файлы: метаданные в БД, бинарник — в файловой системе
+CREATE TABLE user_files (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    original_name VARCHAR(255) NOT NULL,
+    stored_path VARCHAR(512) NOT NULL,   -- путь на диске
+    size_bytes BIGINT NOT NULL,
+    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- тестовый пользователь: login=demo, password=demo123
+INSERT INTO users (login, password_hash, theme, lang) VALUES
+('demo', '$2y$10$e0MYzXyjpJS7Pd0RVvHwHe1HlCS4bZJ18JuywdB4Yf9XlO0aQh1nO', 'light', 'ru');
