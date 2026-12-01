@@ -23,7 +23,3 @@ h1 {
     text-align: center;
     color: blue;	
 }
-.theme-light      { background:#fff; color:#111; }
-.theme-dark       { background:#111; color:#eee; }
-.theme-colorblind { background:#fffbe6; color:#003366; }
-.theme-colorblind a { color:#cc5500; }
