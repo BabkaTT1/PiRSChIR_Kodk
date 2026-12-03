@@ -8,6 +8,40 @@ CREATE TABLE categories (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
+
+
+-- Сессии (хранятся в БД)
+CREATE TABLE sessions (
+    id VARCHAR(128) NOT NULL PRIMARY KEY,
+    data TEXT NOT NULL,
+    last_access INT UNSIGNED NOT NULL,
+    INDEX idx_last_access (last_access)
+) ENGINE=InnoDB;
+
+-- Пользователи (логин + настройки согласования контента)
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    login VARCHAR(64) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    theme ENUM('light','dark','colorblind') NOT NULL DEFAULT 'light',
+    language ENUM('ru','en') NOT NULL DEFAULT 'ru',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- PDF-документы (метаданные; сам файл лежит в uploads/)
+CREATE TABLE documents (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    original_name VARCHAR(255) NOT NULL,
+    stored_name VARCHAR(255) NOT NULL,
+    size_bytes INT UNSIGNED NOT NULL,
+    mime_type VARCHAR(100) NOT NULL,
+    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+
+
 CREATE TABLE models_3d (
     id INT AUTO_INCREMENT PRIMARY KEY,
     category_id INT NOT NULL,

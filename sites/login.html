@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вход</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><strong>3D Catalog</strong></header>
+<main>
+  <h1>Вход</h1>
+  <div class="card">
+    <form id="login-form">
+      <input type="text" name="login" placeholder="Логин" required>
+      <input type="password" name="password" placeholder="Пароль" required>
+      <button type="submit">Войти</button>
+    </form>
+    <p><a href="#" id="show-register">Регистрация</a></p>
+  </div>
+</main>
+<script>
+document.getElementById('login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target;
+  const res = await fetch('/api/auth.php?action=login', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({login: f.login.value, password: f.password.value})
+  });
+  if (res.ok) location.href = '/profile.php';
+  else alert(await res.text());
+});
+document.getElementById('show-register').addEventListener('click', async e => {
+  e.preventDefault();
+  const login = prompt('Логин:');
+  if (!login) return;
+  const password = prompt('Пароль:');
+  if (!password) return;
+  const res = await fetch('/api/auth.php?action=register', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({login, password})
+  });
+  alert(res.ok ? 'Готово! Теперь войдите.' : await res.text());
+});
+</script>
+</body>
+</html>

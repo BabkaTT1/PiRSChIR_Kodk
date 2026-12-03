@@ -29,6 +29,32 @@ function getPDO(): PDO
     return $pdo;
 }
 
+
+
+function startDbSession(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
+    }
+    require_once __DIR__ . '/session_handler.php';
+
+    $handler = new DbSessionHandler(getPDO(), 3600);
+    session_set_save_handler($handler, true);
+
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        // 'secure' => true, // включить при HTTPS
+    ]);
+    session_name('3DCATALOGSESSID');
+    session_start();
+}
+
+
+
+
 function jsonResponse(array $data, int $status = 200): void
 {
     http_response_code($status);
@@ -52,4 +78,43 @@ function readJsonBody(): array
         jsonError('Invalid JSON body', 400);
     }
     return $data;
+}
+
+
+
+
+function currentUser(): ?array
+{
+    startDbSession();
+    if (empty($_SESSION['user_id'])) return null;
+
+    $stmt = getPDO()->prepare('SELECT id, login, theme, language FROM users WHERE id = :id');
+    $stmt->execute([':id' => $_SESSION['user_id']]);
+    return $stmt->fetch() ?: null;
+}
+
+function requireUser(): array
+{
+    $u = currentUser();
+    if (!$u) jsonError('Unauthorized', 401);
+    return $u;
+}
+
+/** CSRF-токен */
+function csrfToken(): string
+{
+    startDbSession();
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+
+function checkCsrf(): void
+{
+    startDbSession();
+    $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $sent)) {
+        jsonError('CSRF token invalid', 403);
+    }
 }

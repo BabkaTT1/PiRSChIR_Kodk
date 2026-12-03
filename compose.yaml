@@ -9,6 +9,7 @@ services:
     volumes:
       - ./public:/var/www/html/
       - ./api:/var/www/html/api
+      - ./uploads:/var/www/html/uploads:rw
 #      - ./style.css:/var/www/html/style.css
 
   db:
