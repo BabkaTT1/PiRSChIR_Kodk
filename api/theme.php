@@ -1,6 +1,4 @@
 <?php
-// api/theme.php
-
 function translations(string $lang): array
 {
     $dict = [
