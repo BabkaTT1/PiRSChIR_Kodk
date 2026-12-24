@@ -1,6 +1,4 @@
 <?php
-// api/models.php
-
 require __DIR__ . '/config.php';
 
 $pdo    = getPDO();

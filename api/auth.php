@@ -1,5 +1,4 @@
 <?php
-// api/auth.php
 
 require __DIR__ . '/config.php';
 startDbSession();

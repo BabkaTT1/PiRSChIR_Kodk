@@ -1,6 +1,4 @@
 <?php
-// api/categories.php
-
 require __DIR__ . '/config.php';
 
 $pdo    = getPDO();
