@@ -1,23 +1,15 @@
 <?php
+// api/documents.php
+
 require __DIR__ . '/config.php';
 startDbSession();
 
-const UPLOAD_DIR = '/var/www/uploads';   // вне DocumentRoot
-const MAX_SIZE   = 10 * 1024 * 1024;     // 10 MB
-
+const UPLOAD_DIR = '/var/www/html/uploads';
+const MAX_SIZE   = 100 * 1024 * 1024;
 $method = $_SERVER['REQUEST_METHOD'];
 $id     = isset($_GET['id']) ? (int)$_GET['id'] : null;
 $action = $_GET['action'] ?? '';
 $pdo    = getPDO();
-
-function safeExtension(string $originalName): string
-{
-    $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-    if ($ext === '' || !preg_match('/^[a-z0-9]{1,10}$/', $ext)) {
-        return 'bin';
-    }
-    return $ext;
-}
 
 try {
     // === Скачивание ===
@@ -31,7 +23,9 @@ try {
         $path = UPLOAD_DIR . '/' . $doc['stored_name'];
         if (!is_file($path)) jsonError('File missing on disk', 410);
 
-        header('Content-Type: ' . ($doc['mime_type'] ?: 'application/octet-stream'));
+        $mime = $doc['mime_type'] ?: 'application/octet-stream';
+
+        header('Content-Type: ' . $mime);
         header('Content-Length: ' . filesize($path));
         header('Content-Disposition: attachment; filename="' . rawurlencode($doc['original_name']) . '"');
         header('X-Content-Type-Options: nosniff');
@@ -50,7 +44,7 @@ try {
         jsonResponse($stmt->fetchAll());
     }
 
-    // === Загрузка ===
+    // === Загрузка: любой формат ===
     if ($method === 'POST') {
         $u = requireUser();
         checkCsrf();
@@ -60,34 +54,31 @@ try {
         if ($f['error'] !== UPLOAD_ERR_OK) jsonError('Upload error #' . $f['error'], 400);
         if ($f['size'] > MAX_SIZE) jsonError('File too large (max 10 MB)', 413);
 
-        // MIME определяем только для метаданных
+        // MIME определяем, но не ограничиваем
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime  = $finfo->file($f['tmp_name']) ?: 'application/octet-stream';
 
-        $ext    = safeExtension($f['name']);
-        $stored = bin2hex(random_bytes(16)) . '.' . $ext;
+        if (!is_dir(UPLOAD_DIR)) mkdir(UPLOAD_DIR, 0775, true);
+
+        // Расширение из исходного имени, безопасно
+        $origName = (string)$f['name'];
+        $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+        $ext = preg_replace('/[^a-z0-9]/', '', $ext);          // только a-z0-9
+        $stored = bin2hex(random_bytes(16)) . ($ext !== '' ? '.' . $ext : '');
         $dest   = UPLOAD_DIR . '/' . $stored;
 
-        if (!is_dir(UPLOAD_DIR)) {
-            mkdir(UPLOAD_DIR, 0775, true);
-        }
-
-        // Транзакция
         $pdo->beginTransaction();
-        $moved = false;
         try {
             if (!move_uploaded_file($f['tmp_name'], $dest)) {
                 throw new RuntimeException('Failed to store file');
             }
-            $moved = true;
-
             $stmt = $pdo->prepare(
                 'INSERT INTO documents (user_id, original_name, stored_name, size_bytes, mime_type)
                  VALUES (:u,:o,:s,:z,:m)'
             );
             $stmt->execute([
                 ':u' => $u['id'],
-                ':o' => $f['name'],
+                ':o' => $origName,
                 ':s' => $stored,
                 ':z' => $f['size'],
                 ':m' => $mime,
@@ -96,20 +87,18 @@ try {
             $pdo->commit();
         } catch (Throwable $e) {
             $pdo->rollBack();
-            if ($moved && is_file($dest)) {
-                @unlink($dest);
-            }
-            jsonError('Failed to save document: ' . $e->getMessage(), 500);
+            if (is_file($dest)) @unlink($dest);
+            throw $e;
         }
 
         jsonResponse([
-            'message'      => 'Uploaded',
-            'id'           => $newId,
+            'message' => 'Uploaded',
+            'id'      => $newId,
             'download_url' => '/api/documents.php?action=download&id=' . $newId,
         ], 201);
     }
 
-    // Удаление
+    // === Удаление ===
     if ($method === 'DELETE' && $id !== null) {
         $u = requireUser();
         checkCsrf();
@@ -118,16 +107,8 @@ try {
         $doc = $stmt->fetch();
         if (!$doc) jsonError('Document not found', 404);
 
-        $path = UPLOAD_DIR . '/' . $doc['stored_name'];
-        $pdo->beginTransaction();
-        try {
-            $pdo->prepare('DELETE FROM documents WHERE id=:id')->execute([':id'=>$id]);
-            $pdo->commit();
-            if (is_file($path)) @unlink($path);
-        } catch (Throwable $e) {
-            $pdo->rollBack();
-            jsonError('Failed to delete document', 500);
-        }
+        @unlink(UPLOAD_DIR . '/' . $doc['stored_name']);
+        $pdo->prepare('DELETE FROM documents WHERE id=:id')->execute([':id'=>$id]);
         jsonResponse(['message'=>'Deleted','id'=>$id]);
     }
 
