@@ -121,7 +121,7 @@ function csrfToken(): string
 function checkCsrf(): void
 {
     startDbSession();
-    $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? '');
     if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $sent)) {
         jsonError('CSRF token invalid', 403);
     }
