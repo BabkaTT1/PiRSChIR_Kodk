@@ -3,7 +3,7 @@ require __DIR__ . '/config.php';
 startDbSession();
 
 const UPLOAD_DIR = '/var/www/uploads';   // вне DocumentRoot
-const MAX_SIZE   = 100 * 1024 * 1024;
+const MAX_SIZE   = 10 * 1024 * 1024;     // 10 MB
 
 $method = $_SERVER['REQUEST_METHOD'];
 $id     = isset($_GET['id']) ? (int)$_GET['id'] : null;
@@ -13,7 +13,7 @@ $pdo    = getPDO();
 function safeExtension(string $originalName): string
 {
     $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-    if ($ext === '' || !preg_match('/^[a-z0-9]{1,16}$/', $ext)) {
+    if ($ext === '' || !preg_match('/^[a-z0-9]{1,10}$/', $ext)) {
         return 'bin';
     }
     return $ext;
@@ -31,7 +31,6 @@ try {
         $path = UPLOAD_DIR . '/' . $doc['stored_name'];
         if (!is_file($path)) jsonError('File missing on disk', 410);
 
-        // Всегда attachment + nosniff: любой формат не исполнится в браузере
         header('Content-Type: ' . ($doc['mime_type'] ?: 'application/octet-stream'));
         header('Content-Length: ' . filesize($path));
         header('Content-Disposition: attachment; filename="' . rawurlencode($doc['original_name']) . '"');
@@ -61,7 +60,7 @@ try {
         if ($f['error'] !== UPLOAD_ERR_OK) jsonError('Upload error #' . $f['error'], 400);
         if ($f['size'] > MAX_SIZE) jsonError('File too large (max 10 MB)', 413);
 
-        // MIME — только для метаданных; формат не ограничиваем
+        // MIME определяем только для метаданных
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime  = $finfo->file($f['tmp_name']) ?: 'application/octet-stream';
 
@@ -69,14 +68,11 @@ try {
         $stored = bin2hex(random_bytes(16)) . '.' . $ext;
         $dest   = UPLOAD_DIR . '/' . $stored;
 
-        // Проверяем каталог ДО move: если создать/писать нельзя — падаем до файла
-        if (!is_dir(UPLOAD_DIR) && !mkdir(UPLOAD_DIR, 0775, true) && !is_dir(UPLOAD_DIR)) {
-            jsonError('Upload directory is not available', 500);
-        }
-        if (!is_writable(UPLOAD_DIR)) {
-            jsonError('Upload directory is not writable', 500);
+        if (!is_dir(UPLOAD_DIR)) {
+            mkdir(UPLOAD_DIR, 0775, true);
         }
 
+        // Транзакция
         $pdo->beginTransaction();
         $moved = false;
         try {
@@ -99,10 +95,7 @@ try {
             $newId = (int)$pdo->lastInsertId();
             $pdo->commit();
         } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            // Гарантированно убираем файл, если он уже лёг на диск
+            $pdo->rollBack();
             if ($moved && is_file($dest)) {
                 @unlink($dest);
             }
@@ -132,7 +125,7 @@ try {
             $pdo->commit();
             if (is_file($path)) @unlink($path);
         } catch (Throwable $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
+            $pdo->rollBack();
             jsonError('Failed to delete document', 500);
         }
         jsonResponse(['message'=>'Deleted','id'=>$id]);
