@@ -1,46 +1,49 @@
 <?php
 require __DIR__ . '/config.php';
-require __DIR__ . '/repositories/CategoryRepository.php';
 
 $pdo    = getPDO();
-$repo   = new CategoryRepository($pdo);
 $method = $_SERVER['REQUEST_METHOD'];
-$id     = isset($_GET['id']) ? (int)$_GET['id'] : null;
+$id     = isset($_GET['id']) ? (int) $_GET['id'] : null;
 
 try {
     switch ($method) {
 
         case 'GET':
             if ($id !== null) {
-                $row = $repo->findById($id);
+                $stmt = $pdo->prepare('SELECT * FROM categories WHERE id = :id');
+                $stmt->execute([':id' => $id]);
+                $row = $stmt->fetch();
                 if (!$row) {
                     jsonError('Category not found', 404);
                 }
                 jsonResponse($row);
             }
-            jsonResponse($repo->all());
+
+            $stmt = $pdo->query('SELECT * FROM categories ORDER BY id');
+            jsonResponse($stmt->fetchAll());
             break;
 
         case 'POST':
-            requireUser();
-            checkCsrf();                       // CSRF для изменяющего запроса
-
             $data = readJsonBody();
             if (empty($data['name'])) {
                 jsonError("Field 'name' is required", 422);
             }
 
-            $newId = $repo->create(
-                (string)$data['name'],
-                $data['description'] ?? null
+            $stmt = $pdo->prepare(
+                'INSERT INTO categories (name, description) VALUES (:name, :description)'
             );
-            jsonResponse($repo->findById($newId), 201);
+            $stmt->execute([
+                ':name'        => $data['name'],
+                ':description' => $data['description'] ?? null,
+            ]);
+
+            $newId = (int) $pdo->lastInsertId();
+            $stmt = $pdo->prepare('SELECT * FROM categories WHERE id = :id');
+            $stmt->execute([':id' => $newId]);
+            jsonResponse($stmt->fetch(), 201);
             break;
 
         case 'PUT':
-            requireUser();
-            checkCsrf();                       // CSRF для изменяющего запроса
-
             if ($id === null) {
                 jsonError("Parameter 'id' is required", 400);
             }
@@ -49,20 +52,32 @@ try {
                 jsonError("Field 'name' is required", 422);
             }
 
-            if (!$repo->update($id, (string)$data['name'], $data['description'] ?? null)) {
+            $stmt = $pdo->prepare(
+                'UPDATE categories SET name = :name, description = :description WHERE id = :id'
+            );
+            $stmt->execute([
+                ':id'          => $id,
+                ':name'        => $data['name'],
+                ':description' => $data['description'] ?? null,
+            ]);
+
+            $stmt = $pdo->prepare('SELECT * FROM categories WHERE id = :id');
+            $stmt->execute([':id' => $id]);
+            $row = $stmt->fetch();
+            if (!$row) {
                 jsonError('Category not found', 404);
             }
-            jsonResponse($repo->findById($id));
+            jsonResponse($row);
             break;
 
         case 'DELETE':
-            requireUser();
-            checkCsrf();                       // CSRF для изменяющего запроса
-
             if ($id === null) {
                 jsonError("Parameter 'id' is required", 400);
             }
-            if (!$repo->delete($id)) {
+            $stmt = $pdo->prepare('DELETE FROM categories WHERE id = :id');
+            $stmt->execute([':id' => $id]);
+
+            if ($stmt->rowCount() === 0) {
                 jsonError('Category not found', 404);
             }
             jsonResponse(['message' => 'Deleted', 'id' => $id]);
