@@ -17,9 +17,6 @@ function filterInput(array $data, array $allowed): array
 try {
     switch ($method) {
 
-        // GET /api/models.php
-        // GET /api/models.php?id=3
-        // GET /api/models.php?category_id=1  — фильтр по категории
         case 'GET':
             if ($id !== null) {
                 $stmt = $pdo->prepare('SELECT * FROM models_3d WHERE id = :id');
@@ -45,6 +42,8 @@ try {
 
         // POST /api/models.php
         case 'POST':
+            requireUser();
+            checkCsrf();
             $data = filterInput(readJsonBody(), $allowedFields);
 
             if (empty($data['category_id']) || empty($data['title']) || empty($data['format'])) {
@@ -78,6 +77,8 @@ try {
 
         // PUT /api/models.php?id=3
         case 'PUT':
+            requireUser();
+            checkCsrf();
             if ($id === null) {
                 jsonError("Parameter 'id' is required", 400);
             }
@@ -107,6 +108,8 @@ try {
 
         // DELETE /api/models.php?id=3
         case 'DELETE':
+            requireUser();
+            checkCsrf();
             if ($id === null) {
                 jsonError("Parameter 'id' is required", 400);
             }

@@ -44,6 +44,26 @@
 const API = '/api/categories.php';
 const tbody = document.querySelector('#categories-table tbody');
 
+let csrfToken = null;
+
+async function loadCsrf() {
+  const res = await fetch('/api/csrf.php', { credentials: 'same-origin' });
+  const data = await res.json();
+  csrfToken = data.csrf_token;
+}
+
+// Обновление токена из заголовка ответа после каждого изменяющего запроса
+async function apiFetch(url, options = {}) {
+  const opts = { credentials: 'same-origin', ...options };
+  opts.headers = { ...(opts.headers || {}) };
+  if (csrfToken) opts.headers['X-CSRF-Token'] = csrfToken;
+
+  const res = await fetch(url, opts);
+  const newToken = res.headers.get('X-CSRF-Token');
+  if (newToken) csrfToken = newToken;
+  return res;
+}
+
 async function loadCategories() {
   const res = await fetch(API);
   const data = await res.json();
@@ -63,7 +83,7 @@ async function loadCategories() {
 
 async function deleteCategory(id) {
   if (!confirm('Удалить категорию #' + id + '?')) return;
-  await fetch(`${API}?id=${id}`, { method: 'DELETE' });
+  await apiFetch(`${API}?id=${id}`, { method: 'DELETE' });
   loadCategories();
 }
 
@@ -74,7 +94,7 @@ document.querySelector('#category-form').addEventListener('submit', async e => {
     name: form.name.value.trim(),
     description: form.description.value.trim() || null,
   };
-  const res = await fetch(API, {
+  const res = await apiFetch(API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -83,6 +103,12 @@ document.querySelector('#category-form').addEventListener('submit', async e => {
   form.reset();
   loadCategories();
 });
+
+// при старте
+(async () => {
+  await loadCsrf();
+  loadCategories();
+})();
 
 loadCategories();
 </script>

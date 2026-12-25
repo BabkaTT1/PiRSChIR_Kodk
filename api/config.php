@@ -28,7 +28,6 @@ function getPDO(): PDO
     return $pdo;
 }
 
-//Определяем, пришёл ли запрос по HTTPS учитывая reverse-proxy NGINX
 function isHttpsRequest(): bool
 {
     if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
@@ -58,7 +57,7 @@ function startDbSession(): void
         'path'     => '/',
         'httponly' => true,
         'samesite' => 'Lax',
-        'secure'   => isHttpsRequest(), // автоматически при HTTPS
+        'secure'   => isHttpsRequest(),
     ]);
     session_name('3DCATALOGSESSID');
     session_start();
@@ -109,6 +108,8 @@ function requireUser(): array
     }
     return $u;
 }
+
+
 function csrfToken(): string
 {
     startDbSession();
@@ -121,8 +122,17 @@ function csrfToken(): string
 function checkCsrf(): void
 {
     startDbSession();
+
     $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? '');
+
     if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $sent)) {
         jsonError('CSRF token invalid', 403);
     }
+
+    // Токен одноразовый: инвалидируем использованный
+    unset($_SESSION['csrf']);
+
+    // Выдаём новый токен и сообщаем его клиенту
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    header('X-CSRF-Token: ' . $_SESSION['csrf']);
 }

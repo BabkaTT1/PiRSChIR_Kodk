@@ -24,6 +24,9 @@ try {
             break;
 
         case 'POST':
+            requireUser();
+            checkCsrf();
+
             $data = readJsonBody();
             if (empty($data['name'])) {
                 jsonError("Field 'name' is required", 422);
@@ -44,6 +47,9 @@ try {
             break;
 
         case 'PUT':
+            requireUser();
+            checkCsrf();
+
             if ($id === null) {
                 jsonError("Parameter 'id' is required", 400);
             }
@@ -71,6 +77,9 @@ try {
             break;
 
         case 'DELETE':
+            requireUser();
+            checkCsrf(); 
+
             if ($id === null) {
                 jsonError("Parameter 'id' is required", 400);
             }
