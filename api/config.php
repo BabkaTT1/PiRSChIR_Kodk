@@ -125,6 +125,14 @@ function checkCsrf(): void
     $sent = $_SERVER['HTTP_X_CSRF_TOKEN']
          ?? $_POST['csrf_token']
          ?? '';
+    error_log(sprintf(
+        'CSRF debug: uri=%s session_id=%s has_session_csrf=%s sent_len=%d sent_prefix=%s',
+        $_SERVER['REQUEST_URI'] ?? '',
+        session_id(),
+        !empty($_SESSION['csrf']) ? 'yes' : 'no',
+        strlen($sent),
+        substr($sent, 0, 8)
+    ));
     if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $sent)) {
         jsonError('CSRF token invalid', 403);
     }
