@@ -9,7 +9,7 @@ services:
     volumes:
       - ./public:/var/www/html/
       - ./api:/var/www/html/api
-      - ./uploads:/var/www/html/uploads
+      - ./uploads:/var/www/html/uploads:rw
 #      - ./style.css:/var/www/html/style.css
 
   db:
@@ -39,5 +39,4 @@ services:
       - web
     restart: unless-stopped
 volumes:
-  uploads_data:
   db_data:

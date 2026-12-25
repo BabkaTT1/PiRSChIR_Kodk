@@ -1,4 +1,6 @@
 <?php
+// api/categories.php
+
 require __DIR__ . '/config.php';
 
 $pdo    = getPDO();
@@ -8,6 +10,8 @@ $id     = isset($_GET['id']) ? (int) $_GET['id'] : null;
 try {
     switch ($method) {
 
+        // GET /api/categories.php           — список
+        // GET /api/categories.php?id=3      — одна запись
         case 'GET':
             if ($id !== null) {
                 $stmt = $pdo->prepare('SELECT * FROM categories WHERE id = :id');
@@ -23,10 +27,8 @@ try {
             jsonResponse($stmt->fetchAll());
             break;
 
+        // POST /api/categories.php
         case 'POST':
-            requireUser();
-            checkCsrf();
-
             $data = readJsonBody();
             if (empty($data['name'])) {
                 jsonError("Field 'name' is required", 422);
@@ -46,10 +48,8 @@ try {
             jsonResponse($stmt->fetch(), 201);
             break;
 
+        // PUT /api/categories.php?id=3
         case 'PUT':
-            requireUser();
-            checkCsrf();
-
             if ($id === null) {
                 jsonError("Parameter 'id' is required", 400);
             }
@@ -76,10 +76,8 @@ try {
             jsonResponse($row);
             break;
 
+        // DELETE /api/categories.php?id=3
         case 'DELETE':
-            requireUser();
-            checkCsrf(); 
-
             if ($id === null) {
                 jsonError("Parameter 'id' is required", 400);
             }

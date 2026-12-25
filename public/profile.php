@@ -1,4 +1,6 @@
 <?php
+// api/profile.php
+
 require __DIR__ . '/api/config.php';
 require __DIR__ . '/api/theme.php';
 startDbSession();

@@ -43,13 +43,13 @@ $body = <<<HTML
 <h1>{$t['title_docs']}</h1>
 <div class="card">
   <form id="upload-form" enctype="multipart/form-data">
-    <input type="file" name="file" required>
+    <input type="file" name="file" accept="application/pdf" required>
     <button type="submit">{$t['upload']}</button>
   </form>
 </div>
 <div class="card">
   <table>
-    <thead><tr><th>docs</th><th>Размер</th><th>Дата</th><th></th></tr></thead>
+    <thead><tr><th>PDF</th><th>Размер</th><th>Дата</th><th></th></tr></thead>
     <tbody>$rows</tbody>
   </table>
 </div>
