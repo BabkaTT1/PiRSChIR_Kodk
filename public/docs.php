@@ -43,7 +43,7 @@ $body = <<<HTML
 <h1>{$t['title_docs']}</h1>
 <div class="card">
   <form id="upload-form" enctype="multipart/form-data">
-    <input type="file" name="file" accept="application" required>
+    <input type="file" name="file" required>
     <button type="submit">{$t['upload']}</button>
   </form>
 </div>
