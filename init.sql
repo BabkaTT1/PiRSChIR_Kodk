@@ -10,9 +10,13 @@ CREATE TABLE categories (
 -- Сессии (хранятся в БД)
 CREATE TABLE sessions (
     id VARCHAR(128) NOT NULL PRIMARY KEY,
+    user_id INT NULL,
     data TEXT NOT NULL,
     last_access INT UNSIGNED NOT NULL,
-    INDEX idx_last_access (last_access)
+    INDEX idx_last_access (last_access),
+    INDEX idx_user (user_id),
+    CONSTRAINT fk_sessions_user
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 -- Пользователи (логин + настройки согласования контента)
 CREATE TABLE users (
@@ -55,3 +59,8 @@ INSERT INTO models_3d (category_id, title, format, polygon_count, texture_resolu
 (2, 'Egg_Temple', 'OBJ', 8500, '2048x2048', 32.00),
 (2, 'Tree_Pack', 'FBX', 22000, '1024x1024', 78.90),
 (3, 'Metal_Set', 'PNG', 0, '2048x2048', 12.30);
+INSERT INTO sessions (id, user_id, data, last_access)
+VALUES (:id, :uid, :data, :t)
+ON DUPLICATE KEY UPDATE user_id = VALUES(user_id),
+                        data = VALUES(data),
+                        last_access = VALUES(last_access)
