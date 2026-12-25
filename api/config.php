@@ -125,8 +125,4 @@ function checkCsrf(): void
     if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $sent)) {
         jsonError('CSRF token invalid', 403);
     }
-
-    // Ротация: старый токен больше не действителен
-    $_SESSION['csrf'] = bin2hex(random_bytes(32));
-    header('X-CSRF-Token: ' . $_SESSION['csrf']);
 }
