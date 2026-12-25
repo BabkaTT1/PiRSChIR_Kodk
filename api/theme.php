@@ -4,7 +4,7 @@ function translations(string $lang): array
     $dict = [
         'ru' => [
             'title_profile'   => 'Профиль',
-            'title_docs'      => 'Мои PDF-документы',
+            'title_docs'      => 'Мои документы',
             'title_categories'=> 'Категории',
             'title_delivery'  => 'Доставка',
             'title_requisites'=> 'Реквизиты',
@@ -14,7 +14,7 @@ function translations(string $lang): array
             'language'        => 'Язык',
             'save'            => 'Сохранить',
             'logout'          => 'Выйти',
-            'upload'          => 'Загрузить PDF',
+            'upload'          => 'Загрузить',
             'download'        => 'Скачать',
             'delete'          => 'Удалить',
             'no_docs'         => 'Документов пока нет.',
@@ -26,7 +26,7 @@ function translations(string $lang): array
         ],
         'en' => [
             'title_profile'   => 'Profile',
-            'title_docs'      => 'My PDF documents',
+            'title_docs'      => 'My documents',
             'title_categories'=> 'Categories',
             'title_delivery'  => 'Delivery',
             'title_requisites'=> 'Requisitis',
@@ -36,7 +36,7 @@ function translations(string $lang): array
             'language'        => 'Language',
             'save'            => 'Save',
             'logout'          => 'Log out',
-            'upload'          => 'Upload PDF',
+            'upload'          => 'Upload',
             'download'        => 'Download',
             'delete'          => 'Delete',
             'no_docs'         => 'No documents yet.',
