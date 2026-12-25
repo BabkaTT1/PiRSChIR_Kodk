@@ -122,17 +122,19 @@ function csrfToken(): string
 function checkCsrf(): void
 {
     startDbSession();
-
-    $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? '');
-
+    $sent = $_SERVER['HTTP_X_CSRF_TOKEN']
+         ?? $_POST['csrf_token']
+         ?? '';
     if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $sent)) {
         jsonError('CSRF token invalid', 403);
     }
 
-    // Токен одноразовый: инвалидируем использованный
+    // Ротация: старый токен больше не действителен
     unset($_SESSION['csrf']);
+    $new = bin2hex(random_bytes(32));
+    $_SESSION['csrf'] = $new;
 
-    // Выдаём новый токен и сообщаем его клиенту
-    $_SESSION['csrf'] = bin2hex(random_bytes(32));
-    header('X-CSRF-Token: ' . $_SESSION['csrf']);
+    // Сообщаем клиенту новый токен (клиент должен его сохранить)
+    header('X-CSRF-Token: ' . $new);
+    header('Access-Control-Expose-Headers: X-CSRF-Token');
 }
