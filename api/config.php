@@ -1,5 +1,4 @@
 <?php
-// api/config.php
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -8,11 +7,11 @@ function getPDO(): PDO
     static $pdo = null;
     if ($pdo === null) {
         $host = 'db';
-        $port = 3306;                 // ← порт MySQL
+        $port = 3306;
         $db   = 'appDB';
         $user = 'user';
         $pass = 'password';
-        
+
         $dsn = "mysql:host=$host;port=$port;dbname=$db;charset=utf8mb4";
         try {
             $pdo = new PDO($dsn, $user, $pass, [
@@ -29,7 +28,19 @@ function getPDO(): PDO
     return $pdo;
 }
 
-
+function isHttpsRequest(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+    if (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
+        return true;
+    }
+    if (($_SERVER['SERVER_PORT'] ?? '') == 443) {
+        return true;
+    }
+    return false;
+}
 
 function startDbSession(): void
 {
@@ -46,14 +57,11 @@ function startDbSession(): void
         'path'     => '/',
         'httponly' => true,
         'samesite' => 'Lax',
-        // 'secure' => true, // включить при HTTPS
+        'secure'   => isHttpsRequest(),
     ]);
     session_name('3DCATALOGSESSID');
     session_start();
 }
-
-
-
 
 function jsonResponse(array $data, int $status = 200): void
 {
@@ -80,13 +88,12 @@ function readJsonBody(): array
     return $data;
 }
 
-
-
-
 function currentUser(): ?array
 {
     startDbSession();
-    if (empty($_SESSION['user_id'])) return null;
+    if (empty($_SESSION['user_id'])) {
+        return null;
+    }
 
     $stmt = getPDO()->prepare('SELECT id, login, theme, language FROM users WHERE id = :id');
     $stmt->execute([':id' => $_SESSION['user_id']]);
@@ -96,11 +103,13 @@ function currentUser(): ?array
 function requireUser(): array
 {
     $u = currentUser();
-    if (!$u) jsonError('Unauthorized', 401);
+    if (!$u) {
+        jsonError('Unauthorized', 401);
+    }
     return $u;
 }
 
-/** CSRF-токен */
+
 function csrfToken(): string
 {
     startDbSession();
@@ -113,8 +122,27 @@ function csrfToken(): string
 function checkCsrf(): void
 {
     startDbSession();
-    $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    $sent = $_SERVER['HTTP_X_CSRF_TOKEN']
+         ?? $_POST['csrf_token']
+         ?? '';
+    error_log(sprintf(
+        'CSRF debug: uri=%s session_id=%s has_session_csrf=%s sent_len=%d sent_prefix=%s',
+        $_SERVER['REQUEST_URI'] ?? '',
+        session_id(),
+        !empty($_SESSION['csrf']) ? 'yes' : 'no',
+        strlen($sent),
+        substr($sent, 0, 8)
+    ));
     if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $sent)) {
         jsonError('CSRF token invalid', 403);
     }
+
+    // Ротация: старый токен больше не действителен
+    unset($_SESSION['csrf']);
+    $new = bin2hex(random_bytes(32));
+    $_SESSION['csrf'] = $new;
+
+    // Сообщаем клиенту новый токен (клиент должен его сохранить)
+    header('X-CSRF-Token: ' . $new);
+    header('Access-Control-Expose-Headers: X-CSRF-Token');
 }

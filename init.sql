@@ -7,17 +7,17 @@ CREATE TABLE categories (
     description TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
-
-
-
 -- Сессии (хранятся в БД)
 CREATE TABLE sessions (
     id VARCHAR(128) NOT NULL PRIMARY KEY,
+    user_id INT NULL,
     data TEXT NOT NULL,
     last_access INT UNSIGNED NOT NULL,
-    INDEX idx_last_access (last_access)
+    INDEX idx_last_access (last_access),
+    INDEX idx_user (user_id),
+    CONSTRAINT fk_sessions_user
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
-
 -- Пользователи (логин + настройки согласования контента)
 CREATE TABLE users (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -27,7 +27,6 @@ CREATE TABLE users (
     language ENUM('ru','en') NOT NULL DEFAULT 'ru',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
-
 -- PDF-документы (метаданные; сам файл лежит в uploads/)
 CREATE TABLE documents (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -39,9 +38,6 @@ CREATE TABLE documents (
     uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
-
-
-
 CREATE TABLE models_3d (
     id INT AUTO_INCREMENT PRIMARY KEY,
     category_id INT NOT NULL,
@@ -53,12 +49,10 @@ CREATE TABLE models_3d (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
-
 INSERT INTO categories (name, description) VALUES
 ('Персонажи', '3D-модели персонажей'),
 ('Окружение', 'Модели зданий, ландшафтов и реквизита'),
 ('Текстуры', 'Наборы текстур');
-
 INSERT INTO models_3d (category_id, title, format, polygon_count, texture_resolution, file_size_mb) VALUES
 (1, 'Knight_Character', 'FBX', 45000, '4096x4096', 125.50),
 (1, 'Moth_God', 'BLEND', 12000, '2048x2048', 45.20),
