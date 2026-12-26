@@ -1,4 +1,6 @@
 <?php
+// api/models.php
+
 require __DIR__ . '/config.php';
 
 $pdo    = getPDO();
@@ -7,7 +9,7 @@ $id     = isset($_GET['id']) ? (int) $_GET['id'] : null;
 
 // Допустимые поля для записи
 $allowedFields = ['category_id', 'title', 'format', 'polygon_count',
-                  'texture_resolution', 'file_size_mb'];
+'texture_resolution', 'file_size_mb'];
 
 function filterInput(array $data, array $allowed): array
 {
@@ -17,6 +19,9 @@ function filterInput(array $data, array $allowed): array
 try {
     switch ($method) {
 
+        // GET /api/models.php
+        // GET /api/models.php?id=3
+        // GET /api/models.php?category_id=1  — фильтр по категории
         case 'GET':
             if ($id !== null) {
                 $stmt = $pdo->prepare('SELECT * FROM models_3d WHERE id = :id');
@@ -40,10 +45,8 @@ try {
             jsonResponse($stmt->fetchAll());
             break;
 
-        // POST /api/models.php
+            // POST /api/models.php
         case 'POST':
-            requireUser();
-            checkCsrf();
             $data = filterInput(readJsonBody(), $allowedFields);
 
             if (empty($data['category_id']) || empty($data['title']) || empty($data['format'])) {
@@ -61,7 +64,7 @@ try {
             $placeholders = array_map(fn($f) => ':' . $f, $fields);
 
             $sql = 'INSERT INTO models_3d (' . implode(', ', $fields) . ') VALUES ('
-                 . implode(', ', $placeholders) . ')';
+            . implode(', ', $placeholders) . ')';
 
             $params = [];
             foreach ($data as $k => $v) {
@@ -75,10 +78,8 @@ try {
             jsonResponse($stmt->fetch(), 201);
             break;
 
-        // PUT /api/models.php?id=3
+            // PUT /api/models.php?id=3
         case 'PUT':
-            requireUser();
-            checkCsrf();
             if ($id === null) {
                 jsonError("Parameter 'id' is required", 400);
             }
@@ -106,15 +107,14 @@ try {
             jsonResponse($row);
             break;
 
-        // DELETE /api/models.php?id=3
+            // DELETE /api/models.php?id=3
         case 'DELETE':
-            requireUser();
-            checkCsrf();
             if ($id === null) {
                 jsonError("Parameter 'id' is required", 400);
             }
             $stmt = $pdo->prepare('DELETE FROM models_3d WHERE id = :id');
             $stmt->execute([':id' => $id]);
+
 
             if ($stmt->rowCount() === 0) {
                 jsonError('Model not found', 404);
